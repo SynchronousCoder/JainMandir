@@ -1,0 +1,14 @@
+{
+  "name": "jain-samiti-receipts",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "install:all": "npm ci --include=dev --prefix server && npm ci --include=dev --prefix client",
+    "build:client": "npm run build --prefix client",
+    "build:server": "npm run build --prefix server",
+    "build": "npm run build:client && npm run build:server",
+    "start": "node server/dist/index.js",
+    "dev": "echo Run server: npm run dev --prefix server ^& client: npm run dev --prefix client in separate terminals",
+    "seed:admin": "npm run seed:admin --prefix server"
+  }
+}
