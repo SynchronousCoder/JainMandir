@@ -1,12 +1,10 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { Donor, Receipt } from '../models';
-import { authenticate } from '../middleware/auth';
 import { wrap } from '../middleware/error';
 import { HttpError } from '../utils/errors';
 
 const r = Router();
-r.use(authenticate);
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 r.get('/suggest', wrap(async (req, res) => {

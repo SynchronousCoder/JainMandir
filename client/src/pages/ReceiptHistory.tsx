@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, CATEGORIES, errMsg, fmtDate, inr, Receipt } from '../api';
-import { useAuth } from '../auth';
 import { useToast } from '../toast';
 import { Modal, Pager, PageTitle, Spinner, StatusBadge, useDebounced } from '../components/ui';
 import ReceiptActions from '../components/ReceiptActions';
@@ -11,7 +10,7 @@ interface Filters { q: string; dateFrom: string; dateTo: string; category: strin
 const empty: Filters = { q: '', dateFrom: '', dateTo: '', category: '', minAmount: '', maxAmount: '', status: '' };
 
 export default function ReceiptHistory() {
-  const { user } = useAuth(); const toast = useToast(); const admin = user?.role === 'ADMIN';
+  const toast = useToast(); const admin = true;
   const [sp] = useSearchParams();
   const [f, setF] = useState<Filters>({ ...empty, q: sp.get('q') || '' });
   const df = useDebounced(f, 300);

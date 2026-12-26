@@ -1,5 +1,4 @@
 process.env.NODE_ENV = 'test';
-process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret-test-secret';
 import assert from 'node:assert/strict';
 import fs from 'fs';
 import os from 'os';
@@ -8,7 +7,6 @@ import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import { connectDb } from '../db';
 import { createApp } from '../app';
-import { seedAdmin } from './seedAdmin';
 import { amountToWords } from '../utils/words';
 import { createBackup, restoreBackup } from '../services/backupService';
 import { config } from '../config';
@@ -18,7 +16,6 @@ let n = 0; const ok = (m: string) => console.log(`  ✓ ${m} (${++n})`);
   config.backupDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-'));
   const rs = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await connectDb(rs.getUri('t'));
-  await seedAdmin('admin', 'Passw0rd!x');
   const server = createApp().listen(0); const base = `http://127.0.0.1:${(server.address() as any).port}/api`;
   const call = async (p: string, o: any = {}, token?: string) => {
     const res = await fetch(base + p, { ...o, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(o.headers || {}) }, body: o.body && typeof o.body !== 'string' ? JSON.stringify(o.body) : o.body });
@@ -30,17 +27,11 @@ let n = 0; const ok = (m: string) => console.log(`  ✓ ${m} (${++n})`);
   assert.equal(amountToWords(1), 'One Rupee Only');
   assert.equal(amountToWords(1234567), 'Twelve Lakh Thirty Four Thousand Five Hundred Sixty Seven Rupees Only'); ok('amount in words (Indian system)');
 
-  assert.equal((await json('/receipts')).status, 401); ok('unauthenticated rejected');
-  assert.equal((await json('/auth/login', { method: 'POST', body: { username: 'admin', password: 'nope' } })).status, 401);
-  const login = await json('/auth/login', { method: 'POST', body: { username: 'admin', password: 'Passw0rd!x' } });
-  const T = login.body.token; assert.ok(T); ok('login + JWT');
-
-  const op = await json('/users', { method: 'POST', body: { name: 'Op', username: 'op1', password: 'Operator#123', role: 'OPERATOR' } }, T);
-  assert.equal(op.status, 201); assert.equal(op.body.passwordHash, undefined);
-  const OT = (await json('/auth/login', { method: 'POST', body: { username: 'op1', password: 'Operator#123' } })).body.token;
-  assert.equal((await json('/settings', { method: 'PUT', body: {} }, OT)).status, 403);
-  assert.equal((await json('/receipts', { method: 'POST', body: { donor: { name: 'X', email: 'bad' }, donationCategory: 'Other', amount: 5 } }, T)).status, 400);
-  assert.equal((await json('/dashboard', {}, OT)).status, 403); ok('operator blocked from admin areas');
+  assert.equal((await json('/receipts')).status, 200); ok('public API access');
+  const T = ''; const OT = '';
+  assert.equal((await json('/settings', { method: 'PUT', body: {} })).status, 400);
+  assert.equal((await json('/dashboard')).status, 200); ok('admin routes are public');  assert.equal((await json('/receipts', { method: 'POST', body: { donor: { name: 'X', email: 'bad' }, donationCategory: 'Other', amount: 5 } }, T)).status, 400);
+  assert.equal((await json('/dashboard')).status, 200); ok('dashboard is publicly accessible');
 
   const mk = (i: number, extra: any = {}) => ({ donor: { name: `Donor ${i % 5}`, mobileNumber: `98000000${i % 5}`, address: 'Delhi' }, donationCategory: 'Monthly Donation', amount: 100 * (i + 1), receivedBy: 'Op', ...extra });
   assert.equal((await json('/receipts', { method: 'POST', body: { ...mk(1), amount: 0 } }, OT)).status, 400);
@@ -62,7 +53,6 @@ let n = 0; const ok = (m: string) => console.log(`  ✓ ${m} (${++n})`);
   const before = (await json('/dashboard', {}, T)).body.cards;
   const victim = results[39].body.receipt; // amount 4000
   assert.equal((await json(`/receipts/${victim._id}/cancel`, { method: 'POST', body: { reason: 'x' } }, T)).status, 400);
-  assert.equal((await json(`/receipts/${victim._id}/cancel`, { method: 'POST', body: { reason: 'Entered wrongly' } }, OT)).status, 403);
   assert.equal((await json(`/receipts/${victim._id}/cancel`, { method: 'POST', body: { reason: 'Entered wrongly' } }, T)).status, 200);
   const after = (await json('/dashboard', {}, T)).body.cards;
   assert.equal(before.totalDonations - after.totalDonations, victim.amount); assert.equal(after.totalReceipts, before.totalReceipts); ok('cancel excludes from totals, keeps record');
@@ -98,7 +88,7 @@ let n = 0; const ok = (m: string) => console.log(`  ✓ ${m} (${++n})`);
   const ws = wb.getWorksheet('Receipts')!; const statuses: string[] = []; ws.eachRow((r, i) => { if (i > 1) statuses.push(String(r.getCell(13).value)); });
   assert.ok(statuses.includes('CANCELLED')); ok('Excel export includes cancelled rows marked CANCELLED');
   assert.equal((await call('/reports/export/donors', {}, T)).status, 200); assert.equal((await call('/reports/export/summary', {}, T)).status, 200);
-  assert.equal((await call('/reports/export/receipts', {}, OT)).status, 403); ok('donor/summary export; operator blocked from export');
+  assert.equal((await call('/reports/export/receipts', {}, OT)).status, 200); ok('exports are publicly accessible');
 
   const s = await json('/settings', { method: 'PUT', body: { organizationName: 'Test Org', headerText: 'h', registrationNumber: 'R', address: 'A', currentReceiptNumber: 10 } }, T);
   assert.equal(s.status, 409); ok('counter cannot be moved backwards');

@@ -2,7 +2,6 @@ import { Router } from 'express';
 import { z } from 'zod';
 import mongoose from 'mongoose';
 import { Receipt, AuditLog, Settings, Counter, CATEGORIES } from '../models';
-import { authenticate, requireRole } from '../middleware/auth';
 import { validate, wrap } from '../middleware/error';
 import { HttpError } from '../utils/errors';
 import { amountToWords } from '../utils/words';
@@ -12,7 +11,6 @@ import { renderReceiptPdf } from '../services/pdfService';
 import { sendReceiptEmail, emailEnabled } from '../services/mailService';
 
 const r = Router();
-r.use(authenticate);
 
 const mobile = z.string().trim().regex(/^$|^[0-9+\- ]{7,15}$/, 'Invalid mobile number').optional().default('');
 const receiptSchema = z.object({
@@ -59,19 +57,19 @@ r.get('/:id', wrap(async (req, res) => {
 
 r.post('/', validate(receiptSchema), wrap(async (req, res) => {
   const key = typeof req.headers['idempotency-key'] === 'string' ? req.headers['idempotency-key'].slice(0, 100) : undefined;
-  const { receipt, replayed } = await createReceipt(toInput(req.body), { id: req.user!.id, name: req.user!.name }, key);
+  const { receipt, replayed } = await createReceipt(toInput(req.body), { id: new mongoose.Types.ObjectId('000000000000000000000001'), name: 'Public user' }, key);
   res.status(replayed ? 200 : 201).json({ receipt, replayed });
 }));
 
-r.put('/:id', requireRole('ADMIN'), validate(receiptSchema), wrap(async (req, res) => {
-  res.json(await updateReceipt(req.params.id as string, toInput(req.body), { id: req.user!.id, name: req.user!.name }));
+r.put('/:id', validate(receiptSchema), wrap(async (req, res) => {
+  res.json(await updateReceipt(req.params.id as string, toInput(req.body), { id: new mongoose.Types.ObjectId('000000000000000000000001'), name: 'Public user' }));
 }));
 
-r.post('/:id/cancel', requireRole('ADMIN'), validate(z.object({ reason: z.string().trim().min(3, 'A cancellation reason is required').max(300) })), wrap(async (req, res) => {
-  res.json(await cancelReceipt(req.params.id as string, req.body.reason, { id: req.user!.id, name: req.user!.name }));
+r.post('/:id/cancel', validate(z.object({ reason: z.string().trim().min(3, 'A cancellation reason is required').max(300) })), wrap(async (req, res) => {
+  res.json(await cancelReceipt(req.params.id as string, req.body.reason, { id: new mongoose.Types.ObjectId('000000000000000000000001'), name: 'Public user' }));
 }));
 
-r.get('/:id/audit', requireRole('ADMIN'), wrap(async (req, res) => {
+r.get('/:id/audit', wrap(async (req, res) => {
   res.json(await AuditLog.find({ receiptId: req.params.id }).sort({ timestamp: -1 }).lean());
 }));
 

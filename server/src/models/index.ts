@@ -22,7 +22,7 @@ const receiptSchema = new Schema({
   cancelReason: { type: String, default: '' },
   cancelledAt: Date,
   idempotencyKey: { type: String, index: { unique: true, sparse: true } },
-  createdBy: { type: Schema.Types.ObjectId, ref: 'AdminUser' },
+  createdBy: Schema.Types.ObjectId,
 }, { timestamps: true });
 receiptSchema.index({ 'donor.name': 'text', donationDescription: 'text' });
 export const Receipt = mongoose.model('Receipt', receiptSchema);
@@ -48,20 +48,10 @@ const auditSchema = new Schema({
   action: { type: String, enum: ['CREATE', 'UPDATE', 'CANCEL'], required: true },
   previous: Schema.Types.Mixed,
   updated: Schema.Types.Mixed,
-  performedBy: { type: Schema.Types.ObjectId, ref: 'AdminUser' },
+  performedBy: Schema.Types.ObjectId,
   performedByName: String,
 }, { timestamps: { createdAt: 'timestamp', updatedAt: false } });
 export const AuditLog = mongoose.model('AuditLog', auditSchema);
-
-const userSchema = new Schema({
-  name: { type: String, required: true, trim: true },
-  username: { type: String, required: true, unique: true, lowercase: true, trim: true },
-  passwordHash: { type: String, required: true },
-  role: { type: String, enum: ['ADMIN', 'OPERATOR'], default: 'OPERATOR' },
-  active: { type: Boolean, default: true },
-  lastLogin: Date,
-}, { timestamps: true });
-export const AdminUser = mongoose.model('AdminUser', userSchema);
 
 // Single-document settings
 const settingsSchema = new Schema({

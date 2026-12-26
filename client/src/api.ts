@@ -1,11 +1,7 @@
 import axios from 'axios';
 
 export const api = axios.create({ baseURL: '/api' });
-api.interceptors.request.use((c) => { const t = localStorage.getItem('token'); if (t) c.headers.Authorization = `Bearer ${t}`; return c; });
-api.interceptors.response.use((r) => r, (e) => {
-  if (e.response?.status === 401 && !e.config.url?.includes('/auth/login')) { localStorage.removeItem('token'); localStorage.removeItem('user'); location.href = '/login'; }
-  return Promise.reject(e);
-});
+
 export const errMsg = (e: any): string => {
   const d = e?.response?.data;
   if (d?.details?.length && d.details[0]?.message) return d.details.map((x: any) => x.message).join('; ');

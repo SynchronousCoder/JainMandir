@@ -6,10 +6,9 @@ import path from 'path';
 import fs from 'fs';
 import { config } from './config';
 import { errorHandler } from './middleware/error';
-import auth from './routes/auth';
 import receipts from './routes/receipts';
 import donors from './routes/donors';
-import { dashboardRouter, reportsRouter, usersRouter, settingsRouter, backupRouter } from './routes/admin';
+import { dashboardRouter, reportsRouter, settingsRouter, backupRouter } from './routes/admin';
 
 export function createApp() {
   const app = express();
@@ -21,12 +20,10 @@ export function createApp() {
   app.use(express.json({ limit: '4mb' }));
   if (process.env.NODE_ENV !== 'test') app.use(morgan('tiny'));
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
-  app.use('/api/auth', auth);
   app.use('/api/receipts', receipts);
   app.use('/api/donors', donors);
   app.use('/api/dashboard', dashboardRouter);
   app.use('/api/reports', reportsRouter);
-  app.use('/api/users', usersRouter);
   app.use('/api/settings', settingsRouter);
   app.use('/api/backups', backupRouter);
 

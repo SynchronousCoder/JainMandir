@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { api, downloadFile, errMsg, fmtDate, inr, Donor, Receipt } from '../api';
-import { useAuth } from '../auth';
 import { useToast } from '../toast';
 import { Modal, Pager, PageTitle, Spinner, StatusBadge, useDebounced } from '../components/ui';
 import ReceiptActions from '../components/ReceiptActions';
 
 export default function Donors() {
-  const toast = useToast(); const admin = useAuth().user?.role === 'ADMIN';
+  const toast = useToast(); const admin = true;
   const [q, setQ] = useState(''); const dq = useDebounced(q); const [page, setPage] = useState(1);
   const [data, setData] = useState<{ items: Donor[]; total: number; pages: number } | null>(null);
   const [detail, setDetail] = useState<{ donor: Donor; receipts: Receipt[] } | null>(null);
